@@ -1,0 +1,16 @@
+/*
+Project - Events Dashboard Plugin
+Version - 2.0
+Author - Shandeep - https://shandeep.dev
+*/
+
+.snippet {
+  color: lightblue;
+}
+
+.edp-navbar-svg {
+  width: 20px;
+  height: 20px;
+  display: inline-block;
+  vertical-align: middle;
+}
