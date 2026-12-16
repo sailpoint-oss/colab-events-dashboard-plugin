@@ -1,0 +1,16 @@
+.edp-btn {
+  font-size: 1.25rem !important;
+  border-radius: 1rem !important;
+  padding: 0.85rem 1.45rem !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+  border: none;
+  box-shadow: 0 10px 32px rgba(15, 23, 42, 0.12);
+}
+
+.edp-btn:hover {
+  transform: translateY(-2px);
+}
+
+.bold-button {
+  font-weight: bold;
+}
