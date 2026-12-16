@@ -34,7 +34,7 @@ Verify that downloaded plugin ZIP matches the tagged GitHub release and source c
    ```
    ```powershell
    # Windows PowerShell
-   Get-FileHash EventsDashboardPlugin-<version>-bin.zip).Hash -ne ((Get-Content EventsDashboardPlugin-<version>-bin.zip.sha256) -split '\s+')[0]
+   (Get-FileHash .\EventsDashboardPlugin-<version>-bin.zip -Algorithm SHA256).Hash -eq ((Get-Content .\EventsDashboardPlugin-<version>-bin.zip.sha256).Split(' ', [System.StringSplitOptions]::RemoveEmptyEntries)[0]).Trim()
    ```
 ___
 ## Configuration
