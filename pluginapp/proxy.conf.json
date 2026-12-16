@@ -1,0 +1,11 @@
+{
+  "/identityiq": {
+    "target": "http://localhost",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/identityiq": ""
+    },
+    "logLevel": "debug"
+  }
+}

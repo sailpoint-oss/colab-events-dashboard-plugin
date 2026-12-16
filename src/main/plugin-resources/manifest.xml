@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!DOCTYPE Plugin PUBLIC "sailpoint.dtd" "sailpoint.dtd">
-<Plugin displayName="Events Dashboard Plugin" minSystemVersion="8.1" name="EventsDashboardPlugin" rightRequired="" version="1.0">
+<Plugin displayName="Events Dashboard Plugin" minSystemVersion="8.1" name="EventsDashboardPlugin" rightRequired="" version="2.0">
   <Attributes>
     <Map>
       <entry key="minUpgradableVersion" value="1.0"/>
@@ -19,7 +19,9 @@
       <entry key="settings">
         <value>
           <List>
-            <Setting dataType="string" multiValue="true" helpText="Select The Life Cycle Events Form The Dropdown To Display In The Dashboard." name="selectedEvents"/>
+            <Setting dataType="string" multiValue="true" helpText="Select The Life Cycle Events From The Dropdown To Display In The Dashboard Search Bar. If Empty All Events will Be Displayed." name="selectedEvents"/>
+            <Setting dataType="string" multiValue="true" helpText="Select The Life Cycle Events From The Dropdown To Display When Dashboard Loads. If Empty Blank Dashboard Is Displayed." name="defaultEvents"/>
+            <Setting dataType="boolean" name="hideTables" defaultValue="true"/>
           </List>
         </value>
       </entry>
@@ -39,7 +41,7 @@
                   <entry key="subtitle" value="Configure below settings to alter the users experience."/>
                 </Map>
               </Attributes>
-              <Field displayName="Events To Display" helpKey="Select The Life Cycle Events Form The Dropdown To Display In The Dashboard." multi="true" name="selectedEvents" type="string">
+              <Field displayName="Events To Display" helpKey="Select The Life Cycle Events Form The Dropdown To Display In The Dashboard Search Bar. If Empty All Events will Be Displayed." multi="true" name="selectedEvents" type="string">
                 <AllowedValuesDefinition>
                   <Script>
                     <Source>
@@ -78,6 +80,48 @@
                   </Script>
                 </AllowedValuesDefinition>
               </Field>
+              <Field displayName="Events To Display On Load" helpKey="Select The Life Cycle Events Form The Dropdown To Display When Dashboard Loads. If Empty Blank Dashboard Is Displayed." multi="true" name="defaultEvents" type="string">
+                <AllowedValuesDefinition>
+                  <Script>
+                    <Source>
+                    <![CDATA[
+                      import sailpoint.object.IdentityRequest;
+                      import sailpoint.object.QueryOptions;
+                      import sailpoint.object.Filter;
+
+                      import java.util.List;
+                      import java.util.Set;
+                      import java.util.TreeSet;
+                      import java.util.ArrayList;
+                      import java.util.Iterator;
+                      if (selectedEvents != void && selectedEvents != null ) {
+                        return selectedEvents;
+                      }
+                      Set uniqueIdentityRequestTypes = new TreeSet();
+                      QueryOptions identityRequestQueryOptions = new QueryOptions();
+                      identityRequestQueryOptions.setDistinct(true);
+                      identityRequestQueryOptions.addFilter(Filter.notnull("type"));
+                      identityRequestQueryOptions.add(
+                              Filter.or(Filter.eq("targetClass", "Identity"), Filter.eq("targetClass", "sailpoint.object.Identity")));
+
+                      Iterator identityRequestIterator = context.search(IdentityRequest.class, identityRequestQueryOptions, "type");
+
+                      while (identityRequestIterator.hasNext()) {
+                          Object[] objArray = identityRequestIterator.next();
+                          if (objArray.length > 0 && objArray[0] != null) {
+                              uniqueIdentityRequestTypes.add(objArray[0].toString());
+                          }
+                      }
+
+                      //uniqueIdentityRequestTypes.remove("AccessRequest");
+                      //uniqueIdentityRequestTypes.remove("AccountsRequest");
+                      return new ArrayList(uniqueIdentityRequestTypes);
+                    ]]>
+                    </Source>
+                  </Script>
+                </AllowedValuesDefinition>
+              </Field>
+              <Field displayName="Hide Tables" helpKey="Check to hide tables" name="hideTables" type="boolean"/>
             </Section>
           </Form>
         </value>
@@ -86,6 +130,14 @@
         <value>
           <List>
             <Snippet regexPattern=".*" rightRequired="EventsDashboardPluginAccess">
+              <Scripts>
+                <String>ui/js/snippets/EventsDashboardPluginHeader.js</String>
+              </Scripts>
+              <StyleSheets>
+                <String>ui/css/EventsDashboardPlugin.css</String>
+              </StyleSheets>
+            </Snippet>
+            <Snippet regexPattern=".*" rightRequired="EventsDashboardPluginAccessSelf">
               <Scripts>
                 <String>ui/js/snippets/EventsDashboardPluginHeader.js</String>
               </Scripts>

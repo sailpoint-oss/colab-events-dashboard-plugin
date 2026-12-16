@@ -7,7 +7,15 @@
     <description>This plugin provides a dashboard to visualize events.</description>
     <groupId>dev.shandeep</groupId>
     <artifactId>EventsDashboardPlugin</artifactId>
-    <version>1.0</version>
+    <version>2.0</version>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.source>11</maven.compiler.source>
+        <maven.compiler.target>11</maven.compiler.target>
+        <iiq.home>${env.IIQ_HOME}</iiq.home>
+    </properties>
+
     <!-- Plugins for build -->
     <build>
         <plugins>
@@ -54,39 +62,51 @@
                     </execution>
                 </executions>
             </plugin>
+
+            <!-- Generates SHA-256 checksum for the packaged plugin ZIP -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>generate-sha256</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <checksum file="${project.build.directory}/${project.build.finalName}-bin.zip" algorithm="SHA-256" fileext=".sha256" format="MD5SUM" forceOverwrite="true"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 
 
     <dependencies>
-        <!-- Local IIQ Dependencies -->
+        <!-- SailPoint IdentityIQ dependency supplied via -Diiq.home=/path/to/iiq (or IIQ_HOME env var) -->
         <dependency>
             <groupId>sailpoint</groupId>
             <artifactId>identityiq</artifactId>
-            <version>8.3</version>
+            <version>9.0</version>
             <scope>system</scope>
-            <systemPath>C:\Users\Shandeep\Documents\Sailpoint\Server Software\Identity IQ 8.3\lib\identityiq.jar</systemPath>
-        </dependency>
-        <dependency>
-            <groupId>jaxb</groupId>
-            <artifactId>javax.xml.bind</artifactId>
-            <version>2.3.1</version>
-            <scope>system</scope>
-            <systemPath>C:\Users\Shandeep\Documents\Sailpoint\Server Software\Identity IQ 8.3\lib\jaxb-api-2.3.1.jar</systemPath>
+            <systemPath>${iiq.home}/WEB-INF/lib/identityiq.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>commons-logging</groupId>
-            <artifactId>org.apache.commons</artifactId>
+            <artifactId>commons-logging</artifactId>
             <version>1.2</version>
-            <scope>system</scope>
-            <systemPath>C:\Users\Shandeep\Documents\Sailpoint\Server Software\Identity IQ 8.3\lib\commons-logging-1.2.jar</systemPath>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>jakarta.ws.rs</groupId>
-            <artifactId>javax.ws.rs</artifactId>
-            <version>2.1.6</version>
-            <scope>system</scope>
-            <systemPath>C:\Users\Shandeep\Documents\Sailpoint\Server Software\Identity IQ 8.3\lib\jakarta.ws.rs-api-2.1.6.jar</systemPath>
+            <artifactId>jakarta.ws.rs-api</artifactId>
+            <version>3.1.0</version>
+            <scope>provided</scope>
         </dependency>
     </dependencies>
 </project>

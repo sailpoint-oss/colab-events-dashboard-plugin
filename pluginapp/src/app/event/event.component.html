@@ -1,0 +1,255 @@
+<div class="event-panel">
+  <div class="event-toast" *ngIf="toastVisible">{{ toastMessage }}</div>
+
+  <div class="event-header">
+    <div class="event-title-group">
+      <span class="event-accent-dot"></span>
+      <h3>{{ eventName.trim() }}</h3>
+      <span class="event-mode-badge" *ngIf="!hideTables">Recent {{ eventData?.length || 0 }}</span>
+    </div>
+
+    <div class="event-controls">
+      <div class="year-picker">
+        <span class="year-label">Year</span>
+        <div class="year-dropdown-container" #yearDropdown>
+          <button
+            type="button"
+            class="year-dropdown-trigger"
+            [class.year-dropdown-active]="showYearDropdown"
+            (click)="toggleYearDropdown($event)"
+            aria-haspopup="listbox"
+            [attr.aria-expanded]="showYearDropdown"
+          >
+            <span>{{ selectedYear }}</span>
+            <svg class="edp-icon year-chevron" [class.year-chevron-open]="showYearDropdown" viewBox="0 0 24 24" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="year-dropdown-menu" *ngIf="showYearDropdown" role="listbox">
+            <div
+              class="year-dropdown-item"
+              *ngFor="let year of years"
+              [class.year-dropdown-item-selected]="year === selectedYear"
+              (click)="selectYear(year)"
+              role="option"
+              [attr.aria-selected]="year === selectedYear"
+            >
+              <span>{{ year }}</span>
+              <svg class="edp-icon year-check" *ngIf="year === selectedYear" viewBox="0 0 24 24" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="edp-btn-expand" (click)="fullView.show()">
+        <svg class="edp-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+        Full View
+      </button>
+    </div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-card kpi-total">
+      <div class="kpi-label">Total Events ({{ selectedYear }})</div>
+      <div class="kpi-value">{{ eventMetrics.total | number }}</div>
+      <div class="kpi-sub">
+        Avg {{ eventMetrics.dailyAvg }}/day
+        <ng-container *ngIf="eventMetrics.peakCount > 0">
+          &middot; Peak {{ eventMetrics.peakCount }} ({{ eventMetrics.peakDay }})
+        </ng-container>
+      </div>
+    </div>
+
+    <div class="kpi-card kpi-success">
+      <div class="kpi-label">Success Rate</div>
+      <div class="kpi-value">{{ eventMetrics.successRate }}</div>
+      <div class="kpi-sub">{{ eventMetrics.success | number }} completed successfully</div>
+    </div>
+
+    <div class="kpi-card kpi-pending kpi-clickable" (click)="openFullViewWithStatus('IN_PROGRESS')" title="Click to view in-progress / pending requests">
+      <div class="kpi-label">In Progress / Pending</div>
+      <div class="kpi-value">{{ (eventMetrics.pending + eventMetrics.incomplete) | number }}</div>
+      <div class="kpi-sub">
+        Pending: {{ eventMetrics.pending | number }} &middot; Stuck &gt;24h: {{ eventMetrics.stuckPendingCount | number }}
+      </div>
+    </div>
+
+    <div class="kpi-card kpi-failure kpi-clickable" (click)="openFullViewWithStatus('Failure')" title="Click to view failed requests">
+      <div class="kpi-label">Failures</div>
+      <div class="kpi-value">{{ eventMetrics.failure | number }}</div>
+      <div class="kpi-sub">{{ eventMetrics.failureRate }} failure rate in {{ selectedYear }}</div>
+    </div>
+
+    <div class="kpi-card kpi-duration">
+      <div class="kpi-label">Avg Completion</div>
+      <div class="kpi-value">{{ eventMetrics.avgDuration }}</div>
+      <div class="kpi-sub">Mean processing time ({{ selectedYear }})</div>
+    </div>
+  </div>
+
+  <div *ngIf="isLoading && !hideTables" class="loading-state">
+    <svg class="edp-icon edp-spin" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
+    </svg>
+    <span>Loading recent requests...</span>
+  </div>
+
+  <div class="charts-grid">
+    <section class="event-card chart-card">
+      <div class="card-heading">
+        <div>
+          <h4>Monthly Events</h4>
+          <span class="card-note">Status breakdown for {{ selectedYear }}</span>
+        </div>
+        <div class="chart-actions">
+          <button type="button" class="chart-action-btn" (click)="exportChartPng('monthly')" title="Download chart as PNG">
+            PNG
+          </button>
+        </div>
+      </div>
+      <div class="chart-body">
+        <div *ngIf="chartLoading" class="chart-loading">
+          <svg class="edp-icon edp-spin" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
+          </svg>
+          Loading chart data...
+        </div>
+        <div *ngIf="!chartLoading">
+          <div *ngIf="barChartData.labels?.length; else noStackChart" class="chart-canvas-wrapper">
+            <canvas
+              #barChartCanvas
+              baseChart
+              [data]="barChartData"
+              [type]="barChartType"
+              [options]="barChartOptions"
+              (chartClick)="onBarChartClick($event)"
+            ></canvas>
+          </div>
+          <ng-template #noStackChart>
+            <div class="empty-state">No monthly data found for {{ selectedYear }}</div>
+          </ng-template>
+        </div>
+      </div>
+    </section>
+
+    <section class="event-card chart-card">
+      <div class="card-heading">
+        <div>
+          <h4>Daily Events Trend</h4>
+          <span class="card-note">Daily volume across {{ selectedYear }}</span>
+        </div>
+        <div class="chart-actions">
+          <button type="button" class="chart-action-btn" (click)="exportChartPng('daily')" title="Download chart as PNG">
+            PNG
+          </button>
+        </div>
+      </div>
+      <div class="chart-body">
+        <div *ngIf="chartLoading" class="chart-loading">
+          <svg class="edp-icon edp-spin" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
+          </svg>
+          Loading trend...
+        </div>
+        <div *ngIf="!chartLoading">
+          <div *ngIf="lineChartData.labels?.length; else noLineChart" class="chart-canvas-wrapper">
+            <canvas
+              #lineChartCanvas
+              baseChart
+              [data]="lineChartData"
+              [type]="lineChartType"
+              [options]="lineChartOptions"
+              (chartClick)="onLineChartClick($event)"
+            ></canvas>
+          </div>
+          <ng-template #noLineChart>
+            <div class="empty-state">No daily trend available for {{ selectedYear }}</div>
+          </ng-template>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="event-card event-table-card" *ngIf="!hideTables && !isLoading">
+    <div class="card-heading">
+      <div>
+        <h4>Recent Requests</h4>
+        <span class="card-note">Latest {{ eventData?.length || 0 }} identity requests &middot; Click IDs to open in IIQ</span>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table class="edp-table">
+        <thead>
+          <tr>
+            <th>Request ID</th>
+            <th>Identity</th>
+            <th>Requester</th>
+            <th>Status</th>
+            <th>Task Result</th>
+            <th>Created</th>
+            <th>Completed</th>
+            <th>Duration</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let event of eventData">
+            <td class="clickable" (click)="openIdentityRequest(event.identityRequestId)">{{ event.identityRequestId }}</td>
+            <td class="clickable" (click)="event.targetName && openIdentity(event.targetId)">{{ event.targetName }}</td>
+            <td class="clickable" (click)="event.requesterDisplayName && openIdentity(event.requesterId)">{{ event.requesterDisplayName }}</td>
+            <td>
+              <span
+                class="status-pill"
+                [ngClass]="{
+                  successStatus: event.identityRequestCompletionStatusString === 'Success',
+                  pendingStatus: event.identityRequestCompletionStatusString === 'Pending' || event.identityRequestCompletionStatusString === 'Incomplete',
+                  failedStatus: event.identityRequestCompletionStatusString === 'Failure'
+                }"
+              >{{ event.identityRequestCompletionStatusString }}</span>
+            </td>
+            <td class="edp-text-center">
+              <div class="task-actions">
+                <button
+                  type="button"
+                  class="copy-button"
+                  [disabled]="!event.taskResultName"
+                  (click)="copyTaskResultName(event.taskResultName)"
+                  [attr.data-tooltip]="event.taskResultMessage || event.taskResultName || 'No task result available'"
+                >
+                  <svg class="edp-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                </button>
+                <button
+                  *ngIf="event.taskResultId"
+                  type="button"
+                  class="copy-button"
+                  (click)="openTaskResult(event.taskResultId)"
+                  data-tooltip="Open Task Result in IIQ"
+                >
+                  <svg class="edp-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                  </svg>
+                </button>
+              </div>
+            </td>
+            <td>{{ event.createdDate }}</td>
+            <td>{{ event.endDate || '—' }}</td>
+            <td>{{ formatDuration(event.durationMs) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <app-event-full-view #fullView [eventName]="eventName" [eventData]="eventData"></app-event-full-view>
+  <app-event-period-modal #periodModal [eventName]="eventName"></app-event-period-modal>
+</div>

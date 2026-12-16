@@ -1,0 +1,214 @@
+<div class="edp-modal edp-modal-backdrop" [class.edp-block]="isVisible">
+  <div class="edp-modal-shell">
+    <div class="edp-modal-header">
+      <div class="edp-modal-title-group">
+        <span class="modal-accent-dot"></span>
+        <h5>{{ eventName }}</h5>
+        <span class="modal-period-badge">{{ periodLabel }}</span>
+      </div>
+      <button type="button" class="modal-close-btn" (click)="close()" aria-label="Close">
+        <svg class="edp-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="edp-modal-filterbar">
+      <div class="filter-controls">
+        <div class="filter-field">
+          <label>Results per Page</label>
+          <div class="edp-dropdown-container" #limitDropdown>
+            <button
+              type="button"
+              class="edp-dropdown-trigger"
+              [class.edp-dropdown-active]="showLimitDropdown"
+              (click)="toggleLimitDropdown($event)"
+              aria-haspopup="listbox"
+              [attr.aria-expanded]="showLimitDropdown"
+            >
+              <span>{{ pageLimit }}</span>
+              <svg class="edp-icon edp-dropdown-chevron" [class.edp-dropdown-chevron-open]="showLimitDropdown" viewBox="0 0 24 24" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div class="edp-dropdown-menu" *ngIf="showLimitDropdown" role="listbox">
+              <div
+                class="edp-dropdown-item"
+                *ngFor="let limit of pageLimitOptions"
+                [class.edp-dropdown-item-selected]="limit === pageLimit"
+                (click)="selectPageLimit(limit)"
+                role="option"
+                [attr.aria-selected]="limit === pageLimit"
+              >
+                <span>{{ limit }}</span>
+                <svg class="edp-icon edp-dropdown-check" *ngIf="limit === pageLimit" viewBox="0 0 24 24" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-field">
+          <label>Status</label>
+          <div class="edp-dropdown-container" #statusDropdown style="min-width: 132px;">
+            <button
+              type="button"
+              class="edp-dropdown-trigger"
+              [class.edp-dropdown-active]="showStatusDropdown"
+              (click)="toggleStatusDropdown($event)"
+              aria-haspopup="listbox"
+              [attr.aria-expanded]="showStatusDropdown"
+            >
+              <span>{{ selectedStatusLabel }}</span>
+              <svg class="edp-icon edp-dropdown-chevron" [class.edp-dropdown-chevron-open]="showStatusDropdown" viewBox="0 0 24 24" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div class="edp-dropdown-menu" *ngIf="showStatusDropdown" role="listbox">
+              <div
+                class="edp-dropdown-item"
+                *ngFor="let opt of statusOptions"
+                [class.edp-dropdown-item-selected]="opt.value === statusFilter"
+                (click)="selectStatusFilter(opt.value)"
+                role="option"
+                [attr.aria-selected]="opt.value === statusFilter"
+              >
+                <span>{{ opt.label }}</span>
+                <svg class="edp-icon edp-dropdown-check" *ngIf="opt.value === statusFilter" viewBox="0 0 24 24" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-field">
+          <input
+            type="text"
+            class="period-search-input"
+            placeholder="Search ID, Identity, Requester..."
+            [(ngModel)]="searchQuery"
+            (keyup.enter)="applySearch()"
+          />
+          <button type="button" class="modal-btn modal-btn-secondary" (click)="applySearch()">
+            <svg class="edp-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+          </button>
+        </div>
+
+        <button type="button" class="modal-btn modal-btn-success" (click)="downloadEvents()" [disabled]="isDownloading">
+          <svg *ngIf="!isDownloading" class="edp-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <svg *ngIf="isDownloading" class="edp-icon edp-spin" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
+          </svg>
+          {{ isDownloading ? 'Downloading...' : 'Download CSV' }}
+        </button>
+      </div>
+
+      <div class="pagination-controls">
+        <button type="button" class="modal-btn modal-btn-secondary" [disabled]="pageNumber === 1 || isPageLoading" (click)="previousPage()">
+          <svg class="edp-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          Previous
+        </button>
+        <span class="page-indicator">Page {{ pageNumber }}</span>
+        <button type="button" class="modal-btn modal-btn-secondary" [disabled]="!hasMorePages || isPageLoading" (click)="nextPage()">
+          Next
+          <svg class="edp-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="edp-modal-body">
+      <div *ngIf="isPageLoading" class="loading-state">
+        <svg class="edp-icon edp-spin" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
+        </svg>
+        <span>Loading events for {{ periodLabel }}...</span>
+      </div>
+
+      <div *ngIf="!isPageLoading && eventData.length === 0" class="loading-state">
+        <span>No events found for {{ periodLabel }}.</span>
+      </div>
+
+      <div *ngIf="!isPageLoading && eventData.length > 0" class="table-wrapper">
+        <table class="edp-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Request ID</th>
+              <th>Identity</th>
+              <th>Display Name</th>
+              <th>Requester</th>
+              <th>Request Status</th>
+              <th>Task Result</th>
+              <th>Task Status</th>
+              <th>Created</th>
+              <th>Completed</th>
+              <th>Duration</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let event of eventData; let i = index">
+              <td>{{ startNo + i }}</td>
+              <td class="clickable" (click)="openIdentityRequest(event.identityRequestId)">
+                {{ event.identityRequestId }}
+              </td>
+              <td [class.clickable]="event.targetName" (click)="event.targetName && openIdentity(event.targetId)">
+                {{ event.targetName }}
+              </td>
+              <td>{{ event.targetDisplayName }}</td>
+              <td [class.clickable]="event.requesterDisplayName" (click)="event.requesterDisplayName && openIdentity(event.requesterId)">
+                {{ event.requesterDisplayName }}
+              </td>
+              <td>
+                <span
+                  class="status-pill"
+                  [ngClass]="{
+                    successStatus: event.identityRequestCompletionStatusString === 'Success',
+                    pendingStatus: event.identityRequestCompletionStatusString === 'Pending',
+                    incompleteStatus: event.identityRequestCompletionStatusString === 'Incomplete',
+                    failedStatus: event.identityRequestCompletionStatusString === 'Failure'
+                  }"
+                >{{ event.identityRequestCompletionStatusString }}</span>
+              </td>
+              <td
+                [class.clickable]="event.taskResultId"
+                [title]="event.taskResultMessage || ''"
+                (click)="event.taskResultId && openTaskResult(event.taskResultId)"
+              >
+                {{ event.taskResultName }}
+              </td>
+              <td>
+                <span
+                  *ngIf="event.taskResultStatus"
+                  class="status-pill"
+                  [ngClass]="{
+                    successStatus: event.taskResultStatus === 'Success',
+                    pendingStatus: event.taskResultStatus === 'Warning' || event.taskResultStatus === 'Terminated',
+                    incompleteStatus: event.taskResultStatus === 'Running',
+                    failedStatus: event.taskResultStatus === 'Error'
+                  }"
+                >{{ event.taskResultStatus }}</span>
+              </td>
+              <td>{{ event.createdDate }}</td>
+              <td>{{ event.endDate || '—' }}</td>
+              <td>{{ formatDuration(event.durationMs) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
